@@ -12,7 +12,7 @@ from typing import Optional
 import yt_dlp
 
 INSTAGRAM_URL_PATTERN = re.compile(
-    r"^https?://(www\.|m\.)?instagram\.com/(reel|reels|p|tv)/[A-Za-z0-9_-]+",
+    r"https?://(www\.|m\.)?instagram\.com/(reel|reels|p|tv)/[A-Za-z0-9_-]+",
     re.IGNORECASE,
 )
 
@@ -27,9 +27,15 @@ class DownloadedReel:
     description: str
 
 
+def extract_instagram_url(text: str) -> Optional[str]:
+    """Extract the first Instagram Reel/post URL from arbitrary shared text."""
+    match = INSTAGRAM_URL_PATTERN.search((text or "").strip())
+    return match.group(0) if match else None
+
+
 def is_valid_instagram_url(url: str) -> bool:
-    """Return True if the URL looks like an Instagram Reel/post URL."""
-    return bool(INSTAGRAM_URL_PATTERN.match(url.strip()))
+    """Return True if the text contains an Instagram Reel/post URL."""
+    return extract_instagram_url(url) is not None
 
 
 def download_reel(

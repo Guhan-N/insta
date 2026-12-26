@@ -10,7 +10,7 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 import main
-from reel_downloader import DownloadedReel, is_valid_instagram_url
+from reel_downloader import DownloadedReel, extract_instagram_url, is_valid_instagram_url
 from youtube_uploader import format_shorts_metadata
 
 
@@ -19,6 +19,10 @@ class TestReelHelpers(unittest.TestCase):
         self.assertTrue(is_valid_instagram_url("https://www.instagram.com/reel/CxYz12345/"))
         self.assertTrue(is_valid_instagram_url("https://m.instagram.com/reels/AbCdEf_99/"))
         self.assertTrue(is_valid_instagram_url("https://instagram.com/p/XYZ123/"))
+        self.assertEqual(
+            extract_instagram_url("Check this out https://www.instagram.com/reel/CxYz12345/?igsh=abc"),
+            "https://www.instagram.com/reel/CxYz12345",
+        )
         self.assertFalse(is_valid_instagram_url("https://youtube.com/shorts/12345"))
         self.assertFalse(is_valid_instagram_url("not-a-url"))
 
@@ -35,7 +39,8 @@ class TestApiEndpoints(unittest.TestCase):
         self.client = TestClient(main.app)
 
     def test_health_endpoint(self) -> None:
-        resp = self.client.get("/health")
+        with patch.object(main, "get_credentials", return_value=None):
+            resp = self.client.get("/health")
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertEqual(data["status"], "ok")

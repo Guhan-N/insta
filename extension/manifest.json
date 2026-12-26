@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "IG Reels to YouTube Shorts",
+  "version": "1.0.0",
+  "description": "Adds a one-tap Upload to YouTube Shorts button next to the Like button on Instagram Reels.",
+  "permissions": ["storage"],
+  "host_permissions": [
+    "https://www.instagram.com/*",
+    "https://m.instagram.com/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*",
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://www.instagram.com/*", "https://m.instagram.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Reels to Shorts"
+  }
+}

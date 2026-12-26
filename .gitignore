@@ -1,0 +1,7 @@
+backend/.venv/
+backend/__pycache__/
+backend/token.json
+backend/client_secrets.json
+backend/client_secret_*.json
+backend/cookies.txt
+*.pyc

@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: ig-reels-to-shorts
+    runtime: docker
+    dockerfilePath: backend/Dockerfile
+    dockerContext: backend
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GOOGLE_CLIENT_SECRETS_JSON
+        sync: false
+      - key: YOUTUBE_TOKEN_JSON
+        sync: false
+      - key: API_SECRET
+        sync: false

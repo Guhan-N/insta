@@ -10,7 +10,12 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 import main
-from reel_downloader import DownloadedReel, extract_instagram_url, is_valid_instagram_url
+from reel_downloader import (
+    DownloadedReel,
+    ensure_vertical_short,
+    extract_instagram_url,
+    is_valid_instagram_url,
+)
 from youtube_uploader import format_shorts_metadata
 
 
@@ -19,6 +24,7 @@ class TestReelHelpers(unittest.TestCase):
         self.assertTrue(is_valid_instagram_url("https://www.instagram.com/reel/CxYz12345/"))
         self.assertTrue(is_valid_instagram_url("https://m.instagram.com/reels/AbCdEf_99/"))
         self.assertTrue(is_valid_instagram_url("https://instagram.com/p/XYZ123/"))
+        self.assertTrue(is_valid_instagram_url("https://www.instagram.com/share/BAKxYz123"))
         self.assertEqual(
             extract_instagram_url("Check this out https://www.instagram.com/reel/CxYz12345/?igsh=abc"),
             "https://www.instagram.com/reel/CxYz12345",
@@ -32,6 +38,39 @@ class TestReelHelpers(unittest.TestCase):
         self.assertLessEqual(len(title), 100)
         self.assertTrue(title.endswith("#Shorts"))
         self.assertIn("#Shorts", desc)
+
+    def test_ensure_vertical_short_skips_vertical_video(self) -> None:
+        probe_out = '{"streams": [{"width": 1080, "height": 1920}]}'
+        with (
+            patch("reel_downloader.shutil.which", return_value="/usr/bin/ff"),
+            patch("reel_downloader.subprocess.run") as mock_run,
+        ):
+            mock_run.return_value = MagicMock(returncode=0, stdout=probe_out)
+            result = ensure_vertical_short("clip.mp4")
+        self.assertEqual(result, "clip.mp4")
+        self.assertEqual(mock_run.call_count, 1)
+
+    def test_ensure_vertical_short_converts_horizontal_video(self) -> None:
+        temp_dir = tempfile.mkdtemp()
+        src_path = Path(temp_dir) / "clip.mp4"
+        out_path = Path(temp_dir) / "clip_short.mp4"
+        src_path.write_bytes(b"src")
+
+        probe_out = '{"streams": [{"width": 1920, "height": 1080}]}'
+
+        def fake_run(cmd, **_kwargs):
+            if "ffprobe" in cmd[0] or "-show_entries" in cmd:
+                return MagicMock(returncode=0, stdout=probe_out)
+            out_path.write_bytes(b"converted")
+            return MagicMock(returncode=0, stdout="")
+
+        with (
+            patch("reel_downloader.shutil.which", side_effect=lambda name: f"/usr/bin/{name}"),
+            patch("reel_downloader.subprocess.run", side_effect=fake_run),
+        ):
+            result = ensure_vertical_short(str(src_path))
+
+        self.assertEqual(result, str(out_path))
 
 
 class TestApiEndpoints(unittest.TestCase):

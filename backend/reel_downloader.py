@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import json
 import os
 import re
+import shutil
+import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,7 +15,7 @@ from typing import Optional
 import yt_dlp
 
 INSTAGRAM_URL_PATTERN = re.compile(
-    r"https?://(www\.|m\.)?instagram\.com/(reel|reels|p|tv)/[A-Za-z0-9_-]+",
+    r"https?://(www\.|m\.)?instagram\.com/(reel|reels|p|tv|share)/[A-Za-z0-9_-]+",
     re.IGNORECASE,
 )
 
@@ -79,6 +82,8 @@ def download_reel(
                 raise FileNotFoundError("Downloaded Reel video file not found.")
             downloaded_path = str(files[0])
 
+    downloaded_path = ensure_vertical_short(downloaded_path)
+
     raw_title = (info.get("title") or info.get("description") or "Instagram Reel").strip()
     first_line = raw_title.splitlines()[0].strip() if raw_title else "Instagram Reel"
     title = first_line[:90] if len(first_line) > 90 else first_line
@@ -90,3 +95,74 @@ def download_reel(
         title=title or "Instagram Reel",
         description=raw_desc,
     )
+
+
+def ensure_vertical_short(video_path: str) -> str:
+    """Convert horizontal videos to 1080x1920 (9:16) so YouTube classifies them as Shorts."""
+    ffprobe_bin = shutil.which("ffprobe")
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffprobe_bin or not ffmpeg_bin:
+        return video_path
+
+    probe = subprocess.run(
+        [
+            ffprobe_bin,
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=width,height",
+            "-of",
+            "json",
+            video_path,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if probe.returncode != 0:
+        return video_path
+
+    try:
+        streams = json.loads(probe.stdout).get("streams", [])
+        if not streams:
+            return video_path
+        width = int(streams[0]["width"])
+        height = int(streams[0]["height"])
+    except (ValueError, KeyError, TypeError, json.JSONDecodeError):
+        return video_path
+
+    if height >= width:
+        return video_path
+
+    src = Path(video_path)
+    out_path = str(src.with_name(f"{src.stem}_short.mp4"))
+    vf = "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+    conv = subprocess.run(
+        [
+            ffmpeg_bin,
+            "-y",
+            "-i",
+            video_path,
+            "-vf",
+            vf,
+            "-c:v",
+            "libx264",
+            "-preset",
+            "veryfast",
+            "-crf",
+            "22",
+            "-c:a",
+            "copy",
+            "-movflags",
+            "+faststart",
+            out_path,
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if conv.returncode == 0 and os.path.isfile(out_path):
+        return out_path
+    return video_path

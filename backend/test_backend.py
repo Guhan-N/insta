@@ -15,7 +15,9 @@ from reel_downloader import (
     DownloadedReel,
     ensure_vertical_short,
     extract_instagram_url,
+    extract_supported_url,
     is_valid_instagram_url,
+    is_valid_supported_url,
 )
 from youtube_uploader import format_shorts_metadata
 
@@ -32,6 +34,15 @@ class TestReelHelpers(unittest.TestCase):
         )
         self.assertFalse(is_valid_instagram_url("https://youtube.com/shorts/12345"))
         self.assertFalse(is_valid_instagram_url("not-a-url"))
+
+    def test_valid_youtube_urls_in_supported_extractor(self) -> None:
+        self.assertTrue(is_valid_supported_url("https://www.youtube.com/watch?v=dQw4w9WgXcQ"))
+        self.assertTrue(is_valid_supported_url("https://youtube.com/shorts/abcDEF123_-"))
+        self.assertEqual(
+            extract_supported_url("Watch this https://youtu.be/abc123XYZ?si=foo"),
+            "https://youtu.be/abc123XYZ",
+        )
+        self.assertFalse(is_valid_supported_url("https://example.com/video.mp4"))
 
     def test_format_shorts_metadata_adds_hashtag_and_truncates(self) -> None:
         long_title = "A" * 110

@@ -13,7 +13,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from ai_metadata import generate_shorts_metadata
-from reel_downloader import download_reel, extract_instagram_url
+from reel_downloader import download_reel, extract_supported_url
 from youtube_uploader import (
     create_oauth_flow,
     get_credentials,
@@ -126,9 +126,12 @@ def upload_reel(
     """Download an Instagram Reel and upload it to YouTube Shorts."""
     _verify_api_secret(x_api_key)
 
-    reel_url = extract_instagram_url(payload.reelUrl)
+    reel_url = extract_supported_url(payload.reelUrl)
     if not reel_url:
-        raise HTTPException(status_code=400, detail="Invalid Instagram Reel URL.")
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid Instagram Reel or YouTube URL.",
+        )
 
     creds = get_credentials(TOKEN_PATH, channel=payload.channel)
     if creds is None:

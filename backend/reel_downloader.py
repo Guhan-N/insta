@@ -18,11 +18,15 @@ INSTAGRAM_URL_PATTERN = re.compile(
     r"https?://(www\.|m\.)?instagram\.com/(reel|reels|p|tv|share)/[A-Za-z0-9_-]+",
     re.IGNORECASE,
 )
+YOUTUBE_URL_PATTERN = re.compile(
+    r"https?://(?:(?:www\.|m\.)?youtube\.com/(?:watch\?[^\s]*v=[A-Za-z0-9_-]+|shorts/[A-Za-z0-9_-]+)|youtu\.be/[A-Za-z0-9_-]+)",
+    re.IGNORECASE,
+)
 
 
 @dataclass
 class DownloadedReel:
-    """Metadata and local file path for a downloaded Instagram Reel."""
+    """Metadata and local file path for a downloaded Instagram Reel or YouTube video."""
 
     temp_dir: str
     video_path: str
@@ -36,18 +40,35 @@ def extract_instagram_url(text: str) -> Optional[str]:
     return match.group(0) if match else None
 
 
+def extract_supported_url(text: str) -> Optional[str]:
+    """Extract the first supported Instagram or YouTube URL from shared text."""
+    cleaned = (text or "").strip()
+    ig_match = INSTAGRAM_URL_PATTERN.search(cleaned)
+    if ig_match:
+        return ig_match.group(0)
+    yt_match = YOUTUBE_URL_PATTERN.search(cleaned)
+    if yt_match:
+        return yt_match.group(0)
+    return None
+
+
 def is_valid_instagram_url(url: str) -> bool:
     """Return True if the text contains an Instagram Reel/post URL."""
     return extract_instagram_url(url) is not None
+
+
+def is_valid_supported_url(url: str) -> bool:
+    """Return True if the text contains a supported Instagram or YouTube URL."""
+    return extract_supported_url(url) is not None
 
 
 def download_reel(
     reel_url: str,
     cookies_file: Optional[str] = None,
 ) -> DownloadedReel:
-    """Download an Instagram Reel to a temporary directory and return its info."""
-    if not is_valid_instagram_url(reel_url):
-        raise ValueError("Invalid Instagram Reel URL.")
+    """Download an Instagram Reel or YouTube video to a temporary directory."""
+    if not is_valid_supported_url(reel_url):
+        raise ValueError("Invalid Instagram Reel or YouTube URL.")
 
     temp_dir = tempfile.mkdtemp(prefix="ig_reel_")
     output_template = os.path.join(temp_dir, "%(id)s.%(ext)s")

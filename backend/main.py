@@ -12,6 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
+from ai_metadata import generate_shorts_metadata
 from reel_downloader import download_reel, extract_instagram_url
 from youtube_uploader import (
     create_oauth_flow,
@@ -141,11 +142,21 @@ def upload_reel(
     downloaded = None
     try:
         downloaded = download_reel(reel_url, cookies_file=COOKIES_PATH)
+        final_title = (payload.title or "").strip()
+        final_desc = payload.description
+
+        if not final_title:
+            ai_meta = generate_shorts_metadata(downloaded.video_path, downloaded.description)
+            if ai_meta:
+                final_title, ai_desc = ai_meta
+                if final_desc is None:
+                    final_desc = ai_desc
+
         result = upload_to_youtube_shorts(
             creds=creds,
             video_path=downloaded.video_path,
-            title=payload.title or downloaded.title,
-            description=payload.description if payload.description is not None else downloaded.description,
+            title=final_title or downloaded.title,
+            description=final_desc if final_desc is not None else downloaded.description,
             privacy_status=payload.privacyStatus,
         )
         return {"ok": True, **result}

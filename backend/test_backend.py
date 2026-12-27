@@ -10,6 +10,7 @@ from unittest.mock import MagicMock, patch
 from fastapi.testclient import TestClient
 
 import main
+from ai_metadata import generate_shorts_metadata
 from reel_downloader import (
     DownloadedReel,
     ensure_vertical_short,
@@ -153,6 +154,37 @@ class TestApiEndpoints(unittest.TestCase):
             )
         self.assertEqual(resp.status_code, 401)
         mock_creds.assert_called_once_with(main.TOKEN_PATH, channel="second")
+
+    def test_generate_shorts_metadata_parses_gemini_json(self) -> None:
+        temp_dir = tempfile.mkdtemp()
+        fake_video = Path(temp_dir) / "clip.mp4"
+        fake_video.write_bytes(b"mp4bytes")
+
+        mock_resp = MagicMock()
+        mock_resp.json.return_value = {
+            "candidates": [
+                {
+                    "content": {
+                        "parts": [
+                            {
+                                "text": '{"title": "Epic Anime Fight!", "description": "Watch till the end!\\n\\n#anime #shorts"}'
+                            }
+                        ]
+                    }
+                }
+            ]
+        }
+
+        with (
+            patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}),
+            patch("ai_metadata.httpx.post", return_value=mock_resp),
+        ):
+            res = generate_shorts_metadata(str(fake_video), "original caption")
+
+        self.assertEqual(
+            res,
+            ("Epic Anime Fight!", "Watch till the end!\n\n#anime #shorts"),
+        )
 
 
 if __name__ == "__main__":

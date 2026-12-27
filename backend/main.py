@@ -57,7 +57,7 @@ class UploadReelRequest(BaseModel):
     reelUrl: str = Field(..., description="Full Instagram Reel URL")
     title: Optional[str] = Field(default=None, description="Optional custom YouTube title")
     description: Optional[str] = Field(default=None, description="Optional custom description")
-    privacyStatus: str = Field(default="private", description="private | unlisted | public")
+    privacyStatus: str = Field(default="public", description="private | unlisted | public")
     channel: Optional[str] = Field(default=None, description="Optional channel key (e.g. 'second')")
 
 
@@ -139,10 +139,10 @@ def home_page() -> str:
       <label for="reelUrl">Instagram Reel or YouTube Link</label>
       <input id="reelUrl" type="url" required placeholder="https://www.instagram.com/reel/... or https://youtu.be/..." />
 
-      <label for="channel">YouTube Channel</label>
+      <label for="channel">Category</label>
       <select id="channel">
-        <option value="">Main Channel</option>
-        <option value="second">Second Channel</option>
+        <option value="">Summa</option>
+        <option value="second">Anime</option>
       </select>
 
       <label for="title">Custom Title (optional — leave blank for AI auto-title)</label>
@@ -150,9 +150,9 @@ def home_page() -> str:
 
       <label for="privacy">Visibility</label>
       <select id="privacy">
+        <option value="public" selected>Public</option>
         <option value="private">Private</option>
         <option value="unlisted">Unlisted</option>
-        <option value="public">Public</option>
       </select>
 
       <button id="submitBtn" type="submit">Upload to YouTube Shorts</button>

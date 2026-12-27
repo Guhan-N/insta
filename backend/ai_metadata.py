@@ -23,19 +23,23 @@ def generate_shorts_metadata(
     if not api_key:
         return None
 
+    video_file = Path(video_path)
+    has_video = video_file.is_file() and video_file.stat().st_size <= MAX_INLINE_VIDEO_BYTES
+
     prompt = (
-        "You are a YouTube Shorts growth assistant. "
-        "Analyze this short video and its Instagram caption, then return ONLY valid JSON with two keys:\n"
-        '1. "title": a catchy, scroll-stopping YouTube Shorts title under 85 characters (no < or > characters).\n'
-        '2. "description": 1-2 engaging sentences about the video followed by a blank line and 5-8 relevant hashtags '
-        "including #Shorts (no < or > characters).\n"
+        "You are a YouTube Shorts metadata assistant. "
+        "Watch and listen to the video carefully and base your response STRICTLY on what actually happens in the video "
+        "(characters, action, topic, mood, on-screen text, and audio). "
+        "Return ONLY valid JSON with two keys:\n"
+        '1. "title": an accurate, catchy YouTube Shorts title describing this exact video, under 85 characters (no < or >).\n'
+        '2. "description": 1-2 accurate sentences about what happens in the video, followed by a blank line and 5-8 relevant hashtags '
+        "including #Shorts (no < or >).\n"
     )
-    if caption:
+    if not has_video and caption:
         prompt += f"\nInstagram caption context:\n{caption[:1000]}"
 
     parts: list[dict] = [{"text": prompt}]
-    video_file = Path(video_path)
-    if video_file.is_file() and video_file.stat().st_size <= MAX_INLINE_VIDEO_BYTES:
+    if has_video:
         encoded = base64.b64encode(video_file.read_bytes()).decode("ascii")
         parts.append(
             {
@@ -68,5 +72,6 @@ def generate_shorts_metadata(
         if not ai_title:
             return None
         return ai_title, ai_desc
-    except Exception:
+    except Exception as exc:
+        print(f"[ai_metadata] Gemini generation failed: {exc}")
         return None

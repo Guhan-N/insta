@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 import os
 import shutil
 from pathlib import Path
@@ -288,6 +289,8 @@ def upload_reel(
                 final_title, ai_desc = ai_meta
                 if final_desc is None:
                     final_desc = ai_desc
+
+        gc.collect()
 
         result = upload_to_youtube_shorts(
             creds=creds,

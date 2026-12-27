@@ -164,11 +164,13 @@ def ensure_vertical_short(video_path: str) -> str:
 
     src = Path(video_path)
     out_path = str(src.with_name(f"{src.stem}_short.mp4"))
-    vf = "scale=1080:1920:force_original_aspect_ratio=decrease,pad=1080:1920:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+    vf = "scale=720:1280:force_original_aspect_ratio=decrease,pad=720:1280:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
     conv = subprocess.run(
         [
             ffmpeg_bin,
             "-y",
+            "-threads",
+            "1",
             "-i",
             video_path,
             "-vf",
@@ -178,13 +180,13 @@ def ensure_vertical_short(video_path: str) -> str:
             "-preset",
             "ultrafast",
             "-threads",
-            "2",
+            "1",
             "-crf",
-            "23",
+            "24",
             "-c:a",
             "aac",
             "-b:a",
-            "192k",
+            "128k",
             "-movflags",
             "+faststart",
             out_path,

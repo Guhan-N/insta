@@ -11,7 +11,7 @@ from typing import Optional
 import httpx
 
 GEMINI_MODEL = "gemini-3.5-flash-lite"
-MAX_INLINE_VIDEO_BYTES = 8 * 1024 * 1024  # Keep base64 payload small on 512 MB free-tier hosts
+MAX_INLINE_VIDEO_BYTES = 5 * 1024 * 1024  # Keep base64 payload small on 512 MB free-tier hosts
 
 
 def generate_shorts_metadata(

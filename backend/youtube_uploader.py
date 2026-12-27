@@ -143,7 +143,7 @@ def upload_to_youtube_shorts(
     media = MediaFileUpload(
         video_path,
         mimetype="video/mp4",
-        chunksize=1024 * 1024 * 4,
+        chunksize=1024 * 1024 * 2,
         resumable=True,
     )
 

@@ -75,7 +75,7 @@ def download_reel(
 
     ydl_opts: dict = {
         "outtmpl": output_template,
-        "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best",
+        "format": "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=1080]+bestaudio/best[ext=mp4]/best",
         "merge_output_format": "mp4",
         "quiet": True,
         "no_warnings": True,
@@ -176,9 +176,11 @@ def ensure_vertical_short(video_path: str) -> str:
             "-c:v",
             "libx264",
             "-preset",
-            "veryfast",
+            "ultrafast",
+            "-threads",
+            "2",
             "-crf",
-            "22",
+            "23",
             "-c:a",
             "aac",
             "-b:a",
@@ -192,5 +194,9 @@ def ensure_vertical_short(video_path: str) -> str:
         check=False,
     )
     if conv.returncode == 0 and os.path.isfile(out_path):
+        try:
+            src.unlink(missing_ok=True)
+        except OSError:
+            pass
         return out_path
     return video_path

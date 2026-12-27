@@ -180,13 +180,16 @@ def home_page() -> str:
         });
         const data = await resp.json().catch(() => ({}));
         if (resp.ok && data.ok) {
-          result.innerHTML = 'Uploaded: <a href="' + data.youtubeUrl + '" target="_blank" rel="noopener">' + data.title + '</a>';
+          result.style.color = "#22c55e";
+          result.textContent = "Successful!";
           form.reset();
         } else {
-          result.textContent = "Error: " + (data.detail || resp.status);
+          result.style.color = "#ef4444";
+          result.textContent = "Try after 24 hrs";
         }
       } catch (err) {
-        result.textContent = "Network error: " + err.message;
+        result.style.color = "#ef4444";
+        result.textContent = "Try after 24 hrs";
       } finally {
         btn.disabled = false;
         btn.textContent = "Send To Mobile";

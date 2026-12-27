@@ -96,7 +96,7 @@ class TestApiEndpoints(unittest.TestCase):
     def test_home_page_renders_uploader(self) -> None:
         resp = self.client.get("/")
         self.assertEqual(resp.status_code, 200)
-        self.assertIn("Upload to YouTube Shorts", resp.text)
+        self.assertIn("Send To Mobile", resp.text)
 
     def test_health_endpoint(self) -> None:
         with patch.object(main, "get_credentials", return_value=None):

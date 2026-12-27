@@ -75,7 +75,7 @@ def download_reel(
 
     ydl_opts: dict = {
         "outtmpl": output_template,
-        "format": "mp4/bestvideo[ext=mp4]+bestaudio[ext=m4a]/best[ext=mp4]/best",
+        "format": "bestvideo[ext=mp4]+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]/best",
         "merge_output_format": "mp4",
         "quiet": True,
         "no_warnings": True,
@@ -180,7 +180,9 @@ def ensure_vertical_short(video_path: str) -> str:
             "-crf",
             "22",
             "-c:a",
-            "copy",
+            "aac",
+            "-b:a",
+            "192k",
             "-movflags",
             "+faststart",
             out_path,

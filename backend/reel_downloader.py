@@ -81,6 +81,11 @@ def download_reel(
         "no_warnings": True,
         "noplaylist": True,
         "no_color": True,
+        "extractor_args": {
+            "youtube": {
+                "player_client": ["android_vr", "android", "tv"],
+            }
+        },
     }
 
     if cookies_file and Path(cookies_file).is_file():

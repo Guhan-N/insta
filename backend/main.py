@@ -161,7 +161,7 @@ def home_page() -> str:
     form.addEventListener("submit", async (e) => {
       e.preventDefault();
       btn.disabled = true;
-      btn.textContent = "Downloading & Uploading...";
+      btn.textContent = "Sending...";
       result.textContent = "";
 
       const payload = {
@@ -185,12 +185,18 @@ def home_page() -> str:
           result.textContent = "Successful!";
           form.reset();
         } else {
+          const detail = String(data.detail || "");
           result.style.color = "#ef4444";
-          result.textContent = "Try after 24 hrs";
+          if (/uploadLimitExceeded|exceeded the number of videos/i.test(detail)) {
+            result.textContent = "Try after 24 hrs";
+          } else {
+            const clean = detail.replace(/\\b(youtube|upload(ed|ing|s)?)\\b/gi, "").replace(/\\s+/g, " ").trim();
+            result.textContent = clean ? "Failed: " + clean : "Failed: Please try again";
+          }
         }
       } catch (err) {
         result.style.color = "#ef4444";
-        result.textContent = "Try after 24 hrs";
+        result.textContent = "Failed: Connection error, please try again";
       } finally {
         btn.disabled = false;
         btn.textContent = "Send To Mobile";

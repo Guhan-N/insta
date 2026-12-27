@@ -10,7 +10,7 @@ from typing import Optional
 
 import httpx
 
-GEMINI_MODEL = "gemini-2.5-flash"
+GEMINI_MODEL = "gemini-3.5-flash-lite"
 MAX_INLINE_VIDEO_BYTES = 18 * 1024 * 1024  # Stay safely under Gemini's 20 MB inline limit
 
 
@@ -32,8 +32,8 @@ def generate_shorts_metadata(
         "(characters, action, topic, mood, on-screen text, and audio). "
         "Return ONLY valid JSON with two keys:\n"
         '1. "title": an accurate, catchy YouTube Shorts title describing this exact video, under 85 characters (no < or >).\n'
-        '2. "description": 1-2 accurate sentences about what happens in the video, followed by a blank line and 5-8 relevant hashtags '
-        "including #Shorts (no < or >).\n"
+        '2. "description": 1-2 accurate sentences describing what happens in the video, followed by a blank line and '
+        "8-12 relevant, high-reach hashtags for this video's topic including #Shorts (no < or >).\n"
     )
     if not has_video and caption:
         prompt += f"\nInstagram caption context:\n{caption[:1000]}"

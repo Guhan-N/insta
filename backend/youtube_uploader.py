@@ -84,9 +84,14 @@ def create_oauth_flow(client_secrets_path: Path, redirect_uri: str) -> Flow:
     )
 
 
+def _sanitize_youtube_text(text: str) -> str:
+    """Remove characters YouTube's Data API rejects (such as < and >)."""
+    return (text or "").replace("<", "").replace(">", "").strip()
+
+
 def format_shorts_metadata(title: str, description: str) -> tuple[str, str]:
-    """Ensure #Shorts is present and title fits YouTube's 100-char limit."""
-    clean_title = (title or "Instagram Reel").strip()
+    """Ensure #Shorts is present and title/description fit YouTube's API limits."""
+    clean_title = _sanitize_youtube_text(title) or "Instagram Reel"
     if "#shorts" not in clean_title.lower():
         suffix = " #Shorts"
         max_base = 100 - len(suffix)
@@ -94,9 +99,13 @@ def format_shorts_metadata(title: str, description: str) -> tuple[str, str]:
     else:
         clean_title = clean_title[:100]
 
-    clean_desc = (description or "").strip()
+    clean_desc = _sanitize_youtube_text(description)
     if "#shorts" not in clean_desc.lower():
-        clean_desc = f"{clean_desc}\n\n#Shorts".strip()
+        suffix = "\n\n#Shorts"
+        max_desc = 5000 - len(suffix)
+        clean_desc = f"{clean_desc[:max_desc].rstrip()}{suffix}".strip()
+    else:
+        clean_desc = clean_desc[:5000]
 
     return clean_title, clean_desc
 

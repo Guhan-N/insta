@@ -34,9 +34,13 @@ class TestReelHelpers(unittest.TestCase):
 
     def test_format_shorts_metadata_adds_hashtag_and_truncates(self) -> None:
         long_title = "A" * 110
-        title, desc = format_shorts_metadata(long_title, "Cool clip")
+        long_desc = "Cool <clip> " + ("B" * 5100)
+        title, desc = format_shorts_metadata(long_title, long_desc)
         self.assertLessEqual(len(title), 100)
         self.assertTrue(title.endswith("#Shorts"))
+        self.assertLessEqual(len(desc), 5000)
+        self.assertNotIn("<", desc)
+        self.assertNotIn(">", desc)
         self.assertIn("#Shorts", desc)
 
     def test_ensure_vertical_short_skips_vertical_video(self) -> None:

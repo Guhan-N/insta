@@ -57,6 +57,7 @@ class UploadReelRequest(BaseModel):
     title: Optional[str] = Field(default=None, description="Optional custom YouTube title")
     description: Optional[str] = Field(default=None, description="Optional custom description")
     privacyStatus: str = Field(default="private", description="private | unlisted | public")
+    channel: Optional[str] = Field(default=None, description="Optional channel key (e.g. 'second')")
 
 
 def _verify_api_secret(x_api_key: Optional[str]) -> None:
@@ -128,12 +129,14 @@ def upload_reel(
     if not reel_url:
         raise HTTPException(status_code=400, detail="Invalid Instagram Reel URL.")
 
-    creds = get_credentials(TOKEN_PATH)
+    creds = get_credentials(TOKEN_PATH, channel=payload.channel)
     if creds is None:
-        raise HTTPException(
-            status_code=401,
-            detail="YouTube is not authenticated. Open /auth/login on the backend first.",
+        detail = (
+            f"YouTube channel '{payload.channel}' is not configured."
+            if payload.channel
+            else "YouTube is not authenticated. Open /auth/login on the backend first."
         )
+        raise HTTPException(status_code=401, detail=detail)
 
     downloaded = None
     try:

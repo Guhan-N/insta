@@ -17,22 +17,44 @@ SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
 VALID_PRIVACY_STATUSES = {"private", "unlisted", "public"}
 
 
-def get_credentials(token_path: Path) -> Optional[Credentials]:
-    """Load saved OAuth2 credentials from file or YOUTUBE_TOKEN_JSON env var."""
+def get_credentials(token_path: Path, channel: Optional[str] = None) -> Optional[Credentials]:
+    """Load saved OAuth2 credentials from file or env var (optionally per-channel)."""
     creds: Optional[Credentials] = None
-    if token_path.is_file():
-        creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+
+    if channel:
+        safe_channel = "".join(c for c in channel.strip() if c.isalnum() or c in ("-", "_"))
+        if not safe_channel:
+            return None
+
+        channel_file = token_path.parent / f"token_{safe_channel}.json"
+        env_key = f"YOUTUBE_TOKEN_{safe_channel.upper()}_JSON"
+        raw_channel_token = os.getenv(env_key, "").strip()
+
+        if channel_file.is_file():
+            creds = Credentials.from_authorized_user_file(str(channel_file), SCOPES)
+            token_path = channel_file
+        elif raw_channel_token:
+            creds = Credentials.from_authorized_user_info(json.loads(raw_channel_token), SCOPES)
+        else:
+            raw_map = os.getenv("YOUTUBE_TOKENS_JSON", "").strip()
+            if raw_map:
+                tokens_map = json.loads(raw_map)
+                if safe_channel in tokens_map:
+                    creds = Credentials.from_authorized_user_info(tokens_map[safe_channel], SCOPES)
     else:
-        raw_token = os.getenv("YOUTUBE_TOKEN_JSON", "").strip()
-        if raw_token:
-            creds = Credentials.from_authorized_user_info(json.loads(raw_token), SCOPES)
+        if token_path.is_file():
+            creds = Credentials.from_authorized_user_file(str(token_path), SCOPES)
+        else:
+            raw_token = os.getenv("YOUTUBE_TOKEN_JSON", "").strip()
+            if raw_token:
+                creds = Credentials.from_authorized_user_info(json.loads(raw_token), SCOPES)
 
     if not creds:
         return None
 
     if creds.expired and creds.refresh_token:
         creds.refresh(Request())
-        if token_path.parent.is_dir():
+        if token_path.parent.is_dir() and (not channel or token_path.is_file()):
             token_path.write_text(creds.to_json(), encoding="utf-8")
 
     if not creds.valid:

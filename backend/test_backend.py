@@ -138,6 +138,18 @@ class TestApiEndpoints(unittest.TestCase):
         self.assertEqual(body["youtubeUrl"], "https://youtube.com/shorts/abc123")
         self.assertFalse(Path(temp_dir).exists())
 
+    def test_upload_reel_passes_channel_to_get_credentials(self) -> None:
+        with patch.object(main, "get_credentials", return_value=None) as mock_creds:
+            resp = self.client.post(
+                "/api/upload-reel",
+                json={
+                    "reelUrl": "https://www.instagram.com/reel/CxYz12345/",
+                    "channel": "second",
+                },
+            )
+        self.assertEqual(resp.status_code, 401)
+        mock_creds.assert_called_once_with(main.TOKEN_PATH, channel="second")
+
 
 if __name__ == "__main__":
     unittest.main()
